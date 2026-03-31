@@ -1,6 +1,7 @@
 #include <iostream>
 #include <iomanip>
 #include <vector>
+#include <algorithm>
 
 using namespace std;
 
@@ -8,24 +9,41 @@ int main() {
     int n, m;
     cin >> n >> m;
 
-    // dp[k] = expected number of days to eat all k apples
-    // Formula: dp[k] = 1 + (1/k) * sum(dp[i] for i=0 to k-1)
-    vector<double> dp(m + 1, 0.0);
+    // dp[i][j] = expected days to eat j apples when we currently have i apples
+    // i: current number of apples (from n down to n-m)
+    // j: number of apples we still need to eat
+    vector<vector<double>> dp(n + 1, vector<double>(m + 1, 0.0));
 
-    // Base case: eating 0 apples takes 0 days
-    dp[0] = 0.0;
-
-    // Calculate expected days to eat k apples
-    for (int k = 1; k <= m; k++) {
-        double sum = 0.0;
-        for (int i = 0; i < k; i++) {
-            sum += dp[i];
-        }
-        dp[k] = 1.0 + sum / k;
+    // Base case: if we need to eat 0 apples, it takes 0 days
+    for (int i = 0; i <= n; i++) {
+        dp[i][0] = 0.0;
     }
 
-    // The answer is dp[m]
-    cout << fixed << setprecision(2) << dp[m] << endl;
+    // Fill the DP table
+    for (int i = 1; i <= n; i++) {
+        for (int j = 1; j <= m && j <= i; j++) {
+            double sum = 0.0;
+
+            // Case 1: eat t apples where t < j (we need to continue)
+            for (int t = 1; t < j; t++) {
+                sum += dp[i - t][j - t];
+            }
+
+            // Case 2: eat exactly j apples (we're done)
+            sum += 0.0;  // dp[i-j][0] = 0
+
+            // Case 3: eat t apples where t > j (we've already eaten enough)
+            // These cases contribute 0 days of additional waiting
+            for (int t = j + 1; t <= i; t++) {
+                sum += 0.0;
+            }
+
+            dp[i][j] = 1.0 + sum / i;
+        }
+    }
+
+    // The answer is dp[n][m]
+    cout << fixed << setprecision(2) << dp[n][m] << endl;
 
     return 0;
 }
